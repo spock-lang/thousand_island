@@ -218,8 +218,16 @@ defmodule ThousandIsland do
           {:ok, ThousandIsland.Transport.socket_info()} | :error
   def listener_info(supervisor) do
     case ThousandIsland.Server.listener_pid(supervisor) do
-      nil -> :error
-      pid -> {:ok, ThousandIsland.Listener.listener_info(pid)}
+      nil ->
+        :error
+
+      pid ->
+        try do
+          {:ok, ThousandIsland.Listener.listener_info(pid)}
+        catch
+          :exit, {reason, _} when reason in [:noproc, :normal, :shutdown] -> :error
+          :exit, {{:shutdown, _}, _} -> :error
+        end
     end
   end
 
@@ -336,15 +344,15 @@ defmodule ThousandIsland do
         :error
 
       acceptor_pool_pid ->
-        local_info =
+        {status, local_info} =
           case listener_info(supervisor) do
-            {:ok, local_info} -> local_info
-            :error -> nil
+            {:ok, local_info} -> {:running, local_info}
+            :error -> {:suspended, nil}
           end
 
         {:ok,
          %{
-           status: status(supervisor),
+           status: status,
            local_info: local_info,
            active_connections: count_connections(acceptor_pool_pid)
          }}
