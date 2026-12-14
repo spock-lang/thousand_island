@@ -695,15 +695,27 @@ defmodule ThousandIsland.Handler do
     end
   end
 
-  defp handle_switch_continuation(socket, module, upgrade_opts, state, timeout_or_continue) do
+  defp handle_switch_continuation(socket, module, upgrade_opts, state, {:continue, continue}) do
     case ThousandIsland.Socket.upgrade(socket, module, upgrade_opts) do
       {:ok, socket} ->
         _ = ThousandIsland.Socket.setopts(socket, active: :once)
         socket = arm_read_timer(socket, socket.read_timeout)
-        {:noreply, {socket, state}, timeout_or_continue}
+        {:noreply, {socket, state}, {:continue, continue}}
 
       {:error, reason} ->
-        {:stop, {:shutdown, {:upgrade, reason}}, {socket, state}}
+        {:stop, {:shutdown, {:upgrade, reason}}, {cancel_read_timer(socket), state}}
+    end
+  end
+
+  defp handle_switch_continuation(socket, module, upgrade_opts, state, timeout) do
+    case ThousandIsland.Socket.upgrade(socket, module, upgrade_opts) do
+      {:ok, socket} ->
+        _ = ThousandIsland.Socket.setopts(socket, active: :once)
+        socket = arm_read_timer(socket, timeout)
+        {:noreply, {socket, state}}
+
+      {:error, reason} ->
+        {:stop, {:shutdown, {:upgrade, reason}}, {cancel_read_timer(socket), state}}
     end
   end
 end
