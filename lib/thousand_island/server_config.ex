@@ -58,6 +58,14 @@ defmodule ThousandIsland.ServerConfig do
   end
 
   defp validate_num_sockets!(config) do
+    if not (is_integer(config.num_acceptors) and config.num_acceptors > 0) do
+      raise ArgumentError, "num_acceptors (#{inspect(config.num_acceptors)}) must be a positive integer"
+    end
+
+    if not (is_integer(config.num_listen_sockets) and config.num_listen_sockets > 0) do
+      raise ArgumentError, "num_listen_sockets (#{inspect(config.num_listen_sockets)}) must be a positive integer"
+    end
+
     if config.num_listen_sockets > config.num_acceptors do
       raise(
         "num_listen_sockets (#{config.num_listen_sockets}) must be less than or equal to num_acceptors (#{config.num_acceptors})"
