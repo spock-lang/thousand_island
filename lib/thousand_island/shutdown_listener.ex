@@ -20,7 +20,6 @@ defmodule ThousandIsland.ShutdownListener do
   @spec init({pid(), any()}) ::
           {:ok, state, {:continue, {:setup_listener_pid, server_pid :: pid()}}}
   def init({server_pid, key}) do
-    Process.flag(:trap_exit, true)
     ThousandIsland.ProcessLabel.set(:shutdown_listener, key)
     {:ok, nil, {:continue, {:setup_listener_pid, server_pid}}}
   end
@@ -29,7 +28,9 @@ defmodule ThousandIsland.ShutdownListener do
   @impl GenServer
   @spec handle_continue({:setup_listener_pid, pid()}, state) :: {:noreply, state}
   def handle_continue({:setup_listener_pid, server_pid}, nil) do
-    {:noreply, ThousandIsland.Server.listener_pid(server_pid)}
+    listener_pid = ThousandIsland.Server.listener_pid(server_pid)
+    Process.flag(:trap_exit, true)
+    {:noreply, listener_pid}
   end
 
   @doc false
@@ -38,6 +39,10 @@ defmodule ThousandIsland.ShutdownListener do
         when reason: :normal | :shutdown | {:shutdown, term} | term
   def terminate(_reason, listener_pid) when is_pid(listener_pid) do
     ThousandIsland.Listener.stop(listener_pid)
+  catch
+    :exit, {:noproc, _} -> :ok
+    :exit, {:normal, _} -> :ok
+    :exit, {:shutdown, _} -> :ok
   end
 
   def terminate(_reason, _state), do: :ok
