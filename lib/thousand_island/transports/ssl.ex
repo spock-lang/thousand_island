@@ -92,8 +92,12 @@ defmodule ThousandIsland.Transports.SSL do
 
   @impl ThousandIsland.Transport
   @spec upgrade(socket(), options()) :: ThousandIsland.Transport.on_upgrade()
-  def upgrade(socket, opts) do
-    case :ssl.handshake(socket, opts) do
+  def upgrade(socket, opts), do: upgrade(socket, opts, :infinity)
+
+  @spec upgrade(socket(), options(), timeout()) :: ThousandIsland.Transport.on_upgrade()
+  def upgrade(socket, opts, timeout) do
+    case :ssl.handshake(socket, opts, timeout) do
+      {:ok, socket} -> {:ok, socket}
       {:ok, socket, _protocol_extensions} -> {:ok, socket}
       other -> other
     end

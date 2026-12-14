@@ -79,6 +79,14 @@ defmodule ThousandIsland.Socket do
     end
   end
 
+  defp do_upgrade(%__MODULE__{} = socket, module, opts) do
+    if Code.ensure_loaded?(module) and function_exported?(module, :upgrade, 3) do
+      module.upgrade(socket.socket, opts, socket.handshake_timeout)
+    else
+      module.upgrade(socket.socket, opts)
+    end
+  end
+
   defp do_handshake(%__MODULE__{} = socket) do
     if function_exported?(socket.transport_module, :handshake, 2) do
       socket.transport_module.handshake(socket.socket, socket.handshake_timeout)
@@ -97,7 +105,7 @@ defmodule ThousandIsland.Socket do
   """
   @spec upgrade(t(), module(), term()) :: ThousandIsland.Transport.on_upgrade()
   def upgrade(%__MODULE__{} = socket, module, opts) when is_atom(module) do
-    case module.upgrade(socket.socket, opts) do
+    case do_upgrade(socket, module, opts) do
       {:ok, updated_socket} ->
         {:ok, %{socket | socket: updated_socket, transport_module: module}}
 
