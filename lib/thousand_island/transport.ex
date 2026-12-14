@@ -122,8 +122,10 @@ defmodule ThousandIsland.Transport do
         default_nodelay_options(user_options) ++
         @default_options,
       fn
+        {:raw, protocol, option_num, _value} -> {:raw, protocol, option_num}
         {key, _} when is_atom(key) -> key
         key when is_atom(key) -> key
+        other -> other
       end
     )
   end
